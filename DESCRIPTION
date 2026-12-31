@@ -1,6 +1,6 @@
 Package: popClumpTestR
 Title: Qualitatively Test and Display Robustness of Methods to Recognize Clumping On Simulated X-Y Population Location Data
-Version: 2.3.0
+Version: 2.3.1
 Authors@R: c(
     person("Roi", "Gerstel", email="roigerstel@gmail.com", role = c("aut", "cre")),
     person("Orr", "Spiegel", email="orrspiegel2024@gmail.com", role = c("aut"))

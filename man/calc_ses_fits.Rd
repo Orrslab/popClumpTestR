@@ -4,15 +4,18 @@
 \alias{calc_ses_fits}
 \title{calc_ses_fits}
 \usage{
-calc_ses_fits(data, ses.cname)
+calc_ses_fits(data, ses.cname = NULL, wanted_ds = NULL)
 }
 \arguments{
 \item{data}{the resultant heatmap data, after SES has been appended to it.}
 
-\item{ses.cname}{the current ses colname you want to check the fit for.}
+\item{ses.cname}{Default=NULL, the ses colname(s) you want to check the fit for. If NULL, all columns ending with '.SES' are used.}
+
+\item{wanted_ds}{Default=NULL, which levels of DFR to fit. If NULL, all levels in data are used.}
 }
 \value{
-dataframe of both the GAM and LM fit, using the default models of ggplot. The GAM basis size (k) is lowered when there are
+one dataframe of both the GAM and LM fits, with a row per quantification method (column stat) and dfr,
+using the default models of ggplot. The GAM basis size (k) is lowered when there are
 fewer than 10 unique css values, and a dfr with fewer than 3 is skipped with a warning.
 }
 \description{

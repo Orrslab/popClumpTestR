@@ -5,14 +5,35 @@
 #'    Check fit of SES ~ CSS, per DFR. No usage insoforth, but might help with quantitatively looking for patterns later on.
 #'
 #' @param data the resultant heatmap data, after SES has been appended to it.
-#' @param ses.cname the current ses colname you want to check the fit for.
+#' @param ses.cname Default=NULL, the ses colname(s) you want to check the fit for. If NULL, all columns ending with '.SES' are used.
+#' @param wanted_ds Default=NULL, which levels of DFR to fit. If NULL, all levels in data are used.
 #' 
-#' @return dataframe of both the GAM and LM fit, using the default models of ggplot. The GAM basis size (k) is lowered when there are
+#' @return one dataframe of both the GAM and LM fits, with a row per quantification method (column stat) and dfr,
+#'          using the default models of ggplot. The GAM basis size (k) is lowered when there are
 #'          fewer than 10 unique css values, and a dfr with fewer than 3 is skipped with a warning.
 #'
 #' @export
 
-calc_ses_fits <- function(data, ses.cname) {
+calc_ses_fits <- function(data, ses.cname = NULL, wanted_ds = NULL) {
+  if(is.null(ses.cname)){
+    ses.cname <- grep('\\.SES$', colnames(data), value = TRUE)
+    if(length(ses.cname)==0){
+      stop('No .SES columns in data - run append_ses first')
+    }
+  }
+  
+  if(!is.null(wanted_ds)){
+    data <- data[data$dfr %in% wanted_ds,]
+    if(nrow(data)==0){
+      stop('None of wanted_ds exist in the dfr column of data')
+    }
+  }
+  
+  # more than one column - fit each one separately, and stack to one dataframe
+  if(length(ses.cname)>1){
+    return(do.call(rbind, lapply(ses.cname, function(x) { calc_ses_fits(data, x) })))
+  }
+  
   fits <- lapply(sort(unique(data$dfr)), function(d) {
     sub <- data.frame(x = data$css[data$dfr == d], y = data[data$dfr == d, ses.cname])
     n.css <- length(unique(sub$x))
