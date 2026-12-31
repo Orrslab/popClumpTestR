@@ -10,7 +10,8 @@ plot_ses(
   doGam = TRUE,
   doLm = TRUE,
   with.hlines = TRUE,
-  vlines = c()
+  vlines = c(),
+  max.missing = 0
 )
 }
 \arguments{
@@ -26,6 +27,10 @@ when there are fewer than 10 unique css values, and with fewer than 3 the GAM pl
 \item{with.hlines}{Default=TRUE, if to add dashed horizontal lines at the standard SES cutoffs of -1.96 and 1.96.}
 
 \item{vlines}{Default=c(), vector of CSS values at which to add vertical lines. If empty, none are added.}
+
+\item{max.missing}{Default=0, ratio (0-1) of missing SES values above which a CSS is marked as unreliable, with a gray band behind
+the plot. A CSS is marked if any of the displayed DFRs is above this ratio. The default marks any CSS with missing
+values, and 1 never marks. Note that the fits still use all of the non-missing values, also in the gray band.}
 }
 \value{
 list of the ggplot2 plots, ordered by quantification method. If both doGam and doLm are TRUE, the GAM plot of

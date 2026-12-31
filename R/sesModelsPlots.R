@@ -106,12 +106,15 @@ append_ses <- function(heatmap.data, lrpd.data) {
 #' @param doLm Default=TRUE, output a plot with a linear fit per DFR for each quantification method.
 #' @param with.hlines Default=TRUE, if to add dashed horizontal lines at the standard SES cutoffs of -1.96 and 1.96.
 #' @param vlines Default=c(), vector of CSS values at which to add vertical lines. If empty, none are added.
+#' @param max.missing Default=0, ratio (0-1) of missing SES values above which a CSS is marked as unreliable, with a gray band behind
+#'              the plot. A CSS is marked if any of the displayed DFRs is above this ratio. The default marks any CSS with missing
+#'              values, and 1 never marks. Note that the fits still use all of the non-missing values, also in the gray band.
 #'
 #' @return list of the ggplot2 plots, ordered by quantification method. If both doGam and doLm are TRUE, the GAM plot of
 #'          each method is followed by its linear plot.
 #'
 #' @export
-plot_ses <- function(heatmap.data, wanted_ds = NULL, doGam = TRUE, doLm = TRUE, with.hlines = TRUE, vlines = c()) {
+plot_ses <- function(heatmap.data, wanted_ds = NULL, doGam = TRUE, doLm = TRUE, with.hlines = TRUE, vlines = c(), max.missing = 0) {
   ret <- list()
   
   ses.cnames <- grep('\\.SES$', colnames(heatmap.data), value = TRUE)
@@ -135,6 +138,18 @@ plot_ses <- function(heatmap.data, wanted_ds = NULL, doGam = TRUE, doLm = TRUE, 
     }
   }
   
+  # added after the smooths, so that the lines are drawn on top of them
+  ref.lines <- list()
+  if(with.hlines){
+    ref.lines <- append(ref.lines, list(ggplot2::geom_hline(yintercept = 1.96*c(-1,1), linetype='dashed')))
+  }
+  if(length(vlines)>0){
+    ref.lines <- append(ref.lines, list(ggplot2::geom_vline(xintercept = vlines)))
+  }
+  
+  css.vals <- sort(unique(heatmap.data$css))
+  half.step <- ifelse(length(css.vals)>1, min(diff(css.vals))/2, 0.5)
+  
   for(ses.cname in ses.cnames){
     pretty.name <- get_pretty_name(sub('\\.SES$', '', ses.cname))
     
@@ -143,20 +158,29 @@ plot_ses <- function(heatmap.data, wanted_ds = NULL, doGam = TRUE, doLm = TRUE, 
       ggplot2::labs(x='Current Sample Size (CSS)', y='SES', color='Deviation From Random (DFR)') +
       ggplot2::theme_classic() + get_special_theme()
     
-    if(with.hlines){
-      base.plt <- base.plt + ggplot2::geom_hline(yintercept = 1.96*c(-1,1), linetype='dashed')
-    }
-    if(length(vlines)>0){
-      base.plt <- base.plt + ggplot2::geom_vline(xintercept = vlines)
+    # rows are dfr, columns are css (sorted, same as css.vals)
+    missing.ratio <- tapply(is.na(heatmap.data[[ses.cname]]), list(heatmap.data$dfr, heatmap.data$css), mean)
+    unreliable <- apply(missing.ratio, 2, max, na.rm = TRUE) > max.missing
+    if(any(unreliable)){
+      # one band per run of consecutive unreliable css values
+      runs <- rle(as.vector(unreliable))
+      ends <- cumsum(runs$lengths)
+      starts <- ends - runs$lengths + 1
+      bands <- data.frame(xmin = css.vals[starts[runs$values]] - half.step, xmax = css.vals[ends[runs$values]] + half.step)
+      # added before the smooths, so that it is drawn behind them
+      base.plt <- base.plt + 
+        ggplot2::geom_rect(data = bands, ggplot2::aes(xmin=xmin, xmax=xmax, ymin=-Inf, ymax=Inf), fill='gray85', inherit.aes = FALSE) +
+        ggplot2::labs(caption = ifelse(max.missing==0, 'Gray: some simulations have no value', 
+                                       paste0('Gray: over ', 100*max.missing, '% of simulations have no value')))
     }
     
     if(doGam){
-      plt <- base.plt + ggplot2::geom_smooth(method = 'gam', formula = y ~ s(x, bs = 'cs', k = k), method.args = list(method = 'REML')) +
+      plt <- base.plt + ggplot2::geom_smooth(method = 'gam', formula = y ~ s(x, bs = 'cs', k = k), method.args = list(method = 'REML')) + ref.lines +
         ggplot2::labs(title=paste(pretty.name, '- GAM'))
       ret <- append(ret,list(plt))
     }
     if(doLm){
-      plt <- base.plt + ggplot2::geom_smooth(method = 'lm', formula = y ~ x) +
+      plt <- base.plt + ggplot2::geom_smooth(method = 'lm', formula = y ~ x) + ref.lines +
         ggplot2::labs(title=paste(pretty.name, '- LM'))
       ret <- append(ret,list(plt))
     }
