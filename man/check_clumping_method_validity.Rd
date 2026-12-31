@@ -4,14 +4,18 @@
 \alias{check_clumping_method_validity}
 \title{check_clumping_method_validity}
 \usage{
-check_clumping_method_validity(polys, cm_to_check, sim.type)
+check_clumping_method_validity(
+  polys,
+  cm_to_check,
+  sim.type = simulation_type$random.to.clumped
+)
 }
 \arguments{
 \item{polys}{List of sf polygons to check on the clumping methods}
 
 \item{cm_to_check}{Clumping Method (CM) to check}
 
-\item{sim.type}{simulation type parameter - to know which direction to check.}
+\item{sim.type}{default = simulation_type$random.to.clumped, simulation type parameter - to know which direction to check.}
 }
 \value{
 A list with a success parameter (boolean), and a message of the error if success == FALSE.

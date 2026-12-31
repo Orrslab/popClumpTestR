@@ -63,7 +63,7 @@ uniform_random_generation_type <- list(
 #' 
 #' @param polys List of sf polygons to check on the clumping methods
 #' @param cm_to_check Clumping Method (CM) to check
-#' @param sim.type simulation type parameter - to know which direction to check.
+#' @param sim.type default = simulation_type$random.to.clumped, simulation type parameter - to know which direction to check.
 #' @return A list with a success parameter (boolean), and a message of the error if success == FALSE.
 #' ``` {r}
 #'      ## If method is a valid CM
@@ -74,7 +74,7 @@ uniform_random_generation_type <- list(
 #' ```
 #'
 #' @export
-check_clumping_method_validity <- function(polys, cm_to_check, sim.type){
+check_clumping_method_validity <- function(polys, cm_to_check, sim.type = simulation_type$random.to.clumped){
   func <- NULL
   
   ## check if function exists
@@ -93,7 +93,6 @@ check_clumping_method_validity <- function(polys, cm_to_check, sim.type){
   
   clumped <- generate_clumped_population(100, polys, max_dist_from_centroid_divisor = 2)
   random <- generate_random_population(100, polys)
-  uniform <- generate_uniform_population(100, polys)
   
   ## check if function accepts values as needed
   ret.clumped <- NULL
@@ -112,7 +111,6 @@ check_clumping_method_validity <- function(polys, cm_to_check, sim.type){
                                              'but returns non-numeric', ret.clumped)))
   }
   
-  ret.uniform <- func(uniform, polys, 0)
   ret.random <- func(random, polys, 0)
   
   ## check if rising with clustering
@@ -123,11 +121,17 @@ check_clumping_method_validity <- function(polys, cm_to_check, sim.type){
                                              '< random value', ret.random)))
   }
   
-  if(sim.type != simulation_type$random.to.clumped && ret.random < ret.uniform){
-    return(list(success = F, message = paste('Clumping Method (CM)',cm_to_check,
-                                             'should drop with uniformity',
-                                             'but uniform value', ret.uniform,
-                                             '> random value', ret.random)))
+  ## only generate the uniform population if relevant, since it can fail on some polygons
+  if(sim.type != simulation_type$random.to.clumped){
+    uniform <- generate_uniform_population(100, polys)
+    ret.uniform <- func(uniform, polys, 0)
+    
+    if(ret.random < ret.uniform){
+      return(list(success = F, message = paste('Clumping Method (CM)',cm_to_check,
+                                               'should drop with uniformity',
+                                               'but uniform value', ret.uniform,
+                                               '> random value', ret.random)))
+    }
   }
   
   return(list(success = T, message = ''))
