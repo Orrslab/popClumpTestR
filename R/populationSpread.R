@@ -1039,6 +1039,7 @@ simulate_population_remove_from_original_for_smaller_pops <- function(polygons,
 #' @param sim.type default = simulation_type$random.to.clumped, which part of the range to simulate.
 #' @param uniform.random.generation.type default = uniform_random_generation_type$split.polygon.and.generate.separately, how to generate the populations in the uniform-random range (DFR -100 to 0), if relevant.
 #' @param uniform.noise.ratio default = 0.1, noise for uniform function
+#' @param initial_n_large_pop default 100, the size wanted for these large population sizes. This is what is used as the null distribution, so choose wisely large enough values!
 #' @param initial_div divisor of expected distance of individuals from the centroid of their clump in the clumped sub-populations.
 #' @param delt_n the amount of individuals to remove from each of the simulated population for each step. Higher amount lowers sensitivity,
 ##              so it will be harder to ascertain at which number of individuals exactly the measures start to fail. Removed Individuals (RIs) in the paper.
@@ -1070,6 +1071,7 @@ generate_large_randomlike_population_distribution <- function(polygons,
                                                               n.for.calc,
                                                               n.for.clumping=0,
                                                               n.for.uniform=0,
+                                                              initial_n_large_pop=100,
                                                               initial_div=2,
                                                               max_pct_to_use=20, 
                                                               percent_random_rise = 10,
@@ -1088,7 +1090,8 @@ generate_large_randomlike_population_distribution <- function(polygons,
                                                                               n.for.calc=n.for.calc,
                                                                               n.for.clumping=n.for.clumping,
                                                                               n.for.uniform=n.for.uniform,
-                                                                              initial_n = 100, delt_n = 99, ## 100 and then stop
+                                                                              initial_n = initial_n_large_pop, 
+                                                                              delt_n = initial_n_large_pop-1, ## inital_n_large_pop and then stop
                                                                               plotResults = plotResults, 
                                                                               simulations_per_percent = simulations_per_percent,
                                                                               initial_div = initial_div, 
@@ -1124,7 +1127,7 @@ generate_large_randomlike_population_distribution <- function(polygons,
 calculate_nonrandom_percent_on_heatmap_data <- function(heatmap.data,
                                                       lrpd.data,
                                                       upperPercentile=0.95,
-                                                      d_cutoff = c(0))
+                                                      d_cutoff = c(0,5,10,15,20))
 {
   for(col in colnames(heatmap.data)){
     if(!col %in% c('css','dfr')){
@@ -1140,8 +1143,7 @@ calculate_nonrandom_percent_on_heatmap_data <- function(heatmap.data,
             }
         }
         if(num.neg>0){
-            d_cutoff <- d_cutoff * -1
-            mnrt <- quantile(lrpd.data[lrpd.data$dfr %in% d_cutoff & lrpd.data$dfr<=0,c(col)],c(1-upperPercentile))
+            mnrt <- quantile(lrpd.data[lrpd.data$dfr %in% -d_cutoff & lrpd.data$dfr<=0,c(col)],c(1-upperPercentile))
             heatmap.data[heatmap.data$dfr<0,paste0(col,'.non.random.percent')] <- as.numeric(heatmap.data[heatmap.data$dfr<0,col]<mnrt)
             heatmap.data[heatmap.data$dfr==0,paste0(col,'.non.random.percent')] <- as.numeric(heatmap.data[heatmap.data$dfr==0,col]<mnrt)
         }

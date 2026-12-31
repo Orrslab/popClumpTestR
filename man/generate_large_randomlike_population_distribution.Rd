@@ -15,6 +15,7 @@ generate_large_randomlike_population_distribution(
   n.for.calc,
   n.for.clumping = 0,
   n.for.uniform = 0,
+  initial_n_large_pop = 100,
   initial_div = 2,
   max_pct_to_use = 20,
   percent_random_rise = 10,
@@ -44,6 +45,8 @@ generate_large_randomlike_population_distribution(
 
 \item{n.for.uniform}{default = 0, if 0 then the CURRENT amount is taken (ie - the uniform subpopulation is spread over the entire polygon),
 if nonzero the value itself is taken.}
+
+\item{initial_n_large_pop}{default 100, the size wanted for these large population sizes. This is what is used as the null distribution, so choose wisely large enough values!}
 
 \item{initial_div}{divisor of expected distance of individuals from the centroid of their clump in the clumped sub-populations.}
 

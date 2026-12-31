@@ -8,7 +8,7 @@ calculate_nonrandom_percent_on_heatmap_data(
   heatmap.data,
   lrpd.data,
   upperPercentile = 0.95,
-  d_cutoff = c(0)
+  d_cutoff = c(0, 5, 10, 15, 20)
 )
 }
 \arguments{
